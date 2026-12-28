@@ -108,6 +108,7 @@ def test_car_id(ref, cid):
 def test_paths():
     assert parse.list_path() == "/nl/voertuigen/belgie"
     assert parse.list_path("volkswagen", 2) == "/nl/voertuigen/belgie/volkswagen/page/2"
+    assert parse.list_path("renault", 1, "lu") == "/nl/voertuigen/luxemburg/renault"
     assert parse.detail_path("153758") == "/nl/voertuigen/belgie/auto/auto/auto-fb153758"
     assert parse.slug("Mercedes-Benz") == "mercedes-benz" and parse.slug("Alfa Romeo") == "alfa-romeo"
     assert parse.slug("Škoda") == "skoda"

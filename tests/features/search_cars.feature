@@ -97,6 +97,16 @@ Feature: Search the Autosphere stock
     When I search without filters, limit 3
     Then 3 cars are returned, cheapest first
 
+  Scenario: Luxembourg stock on request
+    When I search the "lu" stock with fuel "elektrisch" near postcode "6700"
+    Then every car is at a dealer in "LU"
+    And car "154369" is in "Dudelange" with a distance from its showroom
+
+  Scenario: A Luxembourg dealer missing from the showroom list has no distance
+    Given the "lu" stock has a car at a dealer in postcode "6700"
+    When I search the "lu" stock with fuel "elektrisch" near postcode "6700"
+    Then car "900001" has no distance and is listed last
+
   Scenario Outline: Wrong input is refused
     When I search with <input> expecting an error
     Then the error mentions "<message>"
@@ -107,6 +117,7 @@ Feature: Search the Autosphere stock
       | postcode 0000          | unknown Belgian       |
       | fuel steam             | unknown fuel          |
       | condition broken       | unknown condition     |
+      | country fr             | unknown country       |
 
   Scenario: Site errors are passed on
     Given the site answers "HTTP 429 for /x: the site is rate-limiting"

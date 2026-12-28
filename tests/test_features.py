@@ -67,6 +67,11 @@ def sparse_car(site):
     site.hits.append(clone(site.hits[0], 1, sellingPrice=None, firstRegistration={}, mileage=None))
 
 
+@given(parsers.parse('the "lu" stock has a car at a dealer in postcode "{pc}"'))
+def lu_car_at(site, pc):
+    site.lu_hits.append(clone(site.lu_hits[0], 1, dealer__address__postalCode=pc))
+
+
 @given("the stock has a new car without first registration")
 def new_car(site):
     site.hits.append(clone(site.hits[0], 1, category="NEW", firstRegistration={}))
@@ -110,6 +115,11 @@ def dealer_without_geo(site, pc):
 @when(parsers.parse('I search with fuel "{fuel}" near postcode "{pc}" within {km:d} km'))
 def w_fuel_near(ctx, fuel, pc, km):
     search(ctx, fuel=fuel, postcode=pc, radius_km=km, limit=500)
+
+
+@when(parsers.parse('I search the "{country}" stock with fuel "{fuel}" near postcode "{pc}"'))
+def w_country(ctx, country, fuel, pc):
+    search(ctx, country=country, fuel=fuel, postcode=pc, limit=500)
 
 
 @when(parsers.parse('I search near postcode "{pc}" within {km:d} km'))
@@ -168,6 +178,7 @@ BAD_INPUT = {
     "with postcode 0000": {"postcode": "0000"},
     "with fuel steam": {"fuel": "steam"},
     "with condition broken": {"condition": "broken"},
+    "with country fr": {"country": "fr"},
     "without filters": {},
 }
 
@@ -245,6 +256,17 @@ def t_evere_showroom(ctx, cid, km, other):
 def t_evere(ctx, cid, km):
     c = by_id(ctx, cid)
     assert c["dealer"]["city"] == "Evere" and c["distance_km"] == km
+
+
+@then(parsers.parse('every car is at a dealer in "{country}"'))
+def t_country(ctx, country):
+    assert ctx["cars"] and all(c["dealer"]["country"] == country for c in ctx["cars"])
+
+
+@then(parsers.parse('car "{cid}" is in "{city}" with a distance from its showroom'))
+def t_lu_distance(ctx, cid, city):
+    c = by_id(ctx, cid)
+    assert c["dealer"]["city"] == city and 30 < c["distance_km"] < 80
 
 
 @then(parsers.parse('every car is a "{brand}"'))
