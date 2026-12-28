@@ -136,9 +136,11 @@ def kwh_in(text: Any) -> int | float | None:
 # R4: https://cdn.group.renault.com/ren/nl/brochures-en-prijslijsten/prijslijsten/renault4-prijslijst.pdf.asset.pdf/7751fd6ff2.pdf).
 _RANGE_NAMES: list[tuple[set[str], str, float]] = [
     ({"r4", "4", "r5", "5"}, "comfort range", 52),
+    ({"r4", "4", "r5", "5"}, "confort range", 52),
     ({"r4", "4", "r5", "5"}, "urban range", 40),
-    ({"scenic"}, "long range", 87),
-    ({"scenic"}, "comfort range", 60),
+    ({"scenic", "grand scenic"}, "long range", 87),
+    ({"scenic", "grand scenic"}, "comfort range", 60),
+    ({"scenic", "grand scenic"}, "confort range", 60),
 ]
 _MEGANE_EV = re.compile(r"\bev\s?(40|60)\b")
 
