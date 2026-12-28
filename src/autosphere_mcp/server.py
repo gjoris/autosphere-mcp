@@ -228,6 +228,7 @@ async def get_car(car: str) -> dict[str, Any]:
     (each {value, source, evidence}; value null means "not mentioned", not "absent"),
     battery range and state of health, warranty, availability, Car-Pass link and dealer contact.
     price_eur is the vehicle price (as in search_cars); total_price_eur adds the delivery fee.
+    The site publishes no reservation status: reserved.value is null unless it says so; ask the dealer.
 
     Args:
         car: id from search_cars ("153758" or "fb153758") or the autosphere.be details URL.

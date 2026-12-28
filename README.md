@@ -58,6 +58,15 @@ autosphere.be is the group's own stock platform with all brands. autosphere-moto
 the site of its Volkswagen-group concessions; its used-car pages link to the importer's
 My Way and Audi Approved Plus platforms, which this server does not read.
 
+## Limitations
+
+- **No reservation status.** Neither the search results nor the detail page say whether
+  a car is reserved or sold; the JSON-LD offer is always `InStock`. `get_car` returns
+  `reserved.value = null` with that explanation. A car that disappears from the stock
+  is reported as "not found: probably sold or withdrawn". Ask the dealer before you go.
+- Versions and titles are written by the dealer, usually in French, and the equipment
+  list is not always filled in.
+
 ## Install
 
 Requires [uv](https://docs.astral.sh/uv/) and Python 3.12+.
