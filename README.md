@@ -90,7 +90,12 @@ Environment variables: `AUTOSPHERE_MIN_INTERVAL_S` (≥ 1, default 1.1),
 uv sync
 uv run pytest                          # unit + BDD tests, fails under 100% line/branch coverage
 uv run python scripts/smoke_stdio.py   # live test over stdio against the real site
+uv run python scripts/canary.py        # live structure check (also runs weekly in CI)
 ```
+
+CI runs the tests on every push and pull request. A weekly [live canary](.github/workflows/canary.yml)
+checks that autosphere.be still has the structure the parser relies on and opens an
+issue when it does not.
 
 ## Disclaimer
 
