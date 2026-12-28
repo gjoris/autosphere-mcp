@@ -1,6 +1,6 @@
 [project]
 name = "autosphere-mcp"
-version = "0.1.0"
+version = "1.0.0"
 description = "Read-only MCP server for the used and new car stock of Groupe Autosphere Belgium (autosphere.be)"
 readme = "README.md"
 requires-python = ">=3.12"
