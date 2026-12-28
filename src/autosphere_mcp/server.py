@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime
 import logging
 import os
 from typing import Any
@@ -127,8 +128,8 @@ async def search_cars(
         condition: "nieuw", "demo" or "tweedehands".
         price_min: minimum price in EUR incl. VAT.
         price_max: maximum price in EUR incl. VAT.
-        year_min: minimum year of first registration.
-        year_max: maximum year of first registration.
+        year_min: minimum year of first registration (a new car without one counts as this year).
+        year_max: maximum year of first registration (same rule).
         km_max: maximum odometer reading.
         postcode: Belgian 4-digit postcode; adds distance_km per car and sorts by it.
         radius_km: only cars whose dealer is within this straight-line distance (needs postcode).
@@ -180,6 +181,8 @@ async def search_cars(
             if model and not model_matches(model, c):
                 continue
             p, km, y = c["price_eur"], c["km"], c["year"]
+            if y is None and c["condition"] == "nieuw":
+                y = datetime.date.today().year  # new cars have no first registration yet
             if price_min is not None and (p is None or p < price_min):
                 continue
             if price_max is not None and (p is None or p > price_max):
