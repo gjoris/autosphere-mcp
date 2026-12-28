@@ -276,7 +276,11 @@ def t_condition(ctx, cond):
 @then(parsers.parse("every car costs {lo:d} to {hi:d}, is from {y:d} or later and has at most {km:d} km"))
 def t_ranges(ctx, lo, hi, y, km):
     assert ctx["cars"]
-    assert all(lo <= c["price_eur"] <= hi and c["year"] >= y and c["km"] <= km for c in ctx["cars"])
+    this_year = datetime.date.today().year
+    assert all(
+        lo <= c["price_eur"] <= hi and (c["year"] or (this_year if c["condition"] == "nieuw" else 0)) >= y and c["km"] <= km
+        for c in ctx["cars"]
+    )
 
 
 @then("a search with year up to 2000 finds nothing")
