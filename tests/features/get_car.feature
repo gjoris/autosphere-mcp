@@ -8,13 +8,17 @@ Feature: Car details
 
   Scenario Outline: Details by id or URL
     When I ask for car "<ref>"
-    Then I get car "153758" for 28240 euro at "Groupe Autosphere Waremme Renault"
+    Then I get car "153758" for 27990 euro at "Groupe Autosphere Waremme Renault"
 
     Examples:
       | ref |
       | 153758 |
       | fb153758 |
       | https://www.autosphere.be/nl/voertuigen/belgie/renault/r4/auto-demonstratie-renault-r4-e-tech-electric-techno-52-kwh-150-hp-pompe-a-chaleur-carplay-camera-arriere-2025-4300-waremme-fb153758 |
+
+  Scenario: The price is split like on the site, so it matches search_cars
+    When I ask for car "153758"
+    Then the price is 27990 euro plus a delivery fee of 250 euro, 28240 euro in total
 
   Scenario: A heat pump named in the dealer title is flagged with its source
     When I ask for car "153758"

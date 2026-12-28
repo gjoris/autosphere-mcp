@@ -131,11 +131,31 @@ def test_parse_detail_without_car():
     assert parse.parse_detail(ld({"@type": "Organization"})) is None
 
 
+def test_pricing_saved_spring():
+    assert parse.pricing(page("detail_spring")) == {"vehicle": 14990, "delivery_fee": 250, "total": 15240}
+
+
+def test_pricing_missing():
+    assert parse.pricing("<html></html>") == {"vehicle": None, "delivery_fee": None, "total": None}
+
+
+def test_detail_price_breakdown():
+    html = page("detail_spring")
+    d = parse.detail(parse.parse_detail(html), parse.pricing(html))
+    assert (d["price_eur"], d["delivery_fee_eur"], d["total_price_eur"]) == (14990, 250, 15240)
+
+
+def test_detail_without_pricing_falls_back_to_the_offer_price():
+    d = parse.detail(parse.parse_detail(page("detail_spring")))
+    assert (d["price_eur"], d["delivery_fee_eur"], d["total_price_eur"]) == (15240, None, 15240)
+
+
 def test_detail_saved_r4():
-    d = parse.detail(parse.parse_detail(page("detail_r4")))
+    html = page("detail_r4")
+    d = parse.detail(parse.parse_detail(html), parse.pricing(html))
     assert d["id"] == "153758"
     assert (d["brand"], d["model"], d["condition"], d["fuel"]) == ("Renault", "R4", "tweedehands", "Elektrisch")
-    assert d["price_eur"] == 28240 and d["km"] == 7651 and d["first_registration"] == "2025-03-05"
+    assert d["price_eur"] == 27990 and d["total_price_eur"] == 28240 and d["km"] == 7651 and d["first_registration"] == "2025-03-05"
     assert (d["power_kw"], d["power_hp"], d["seats"], d["doors"], d["previous_owners"]) == (110, 150, 5, 5, 1)
     assert d["heat_pump"]["value"] is True and d["heat_pump"]["source"] == "dealer title"
     assert d["tow_hitch"]["value"] is False
