@@ -66,6 +66,12 @@ Feature: Search the Autosphere stock
     When I search without filters
     Then 59 cars are found on 3 pages
 
+  Scenario: A long search reports its progress to the MCP client
+    Given the stock is copied to 60 cars
+    When I search through an MCP client that asks for progress
+    Then progress 1, 2 and 3 of 3 pages was reported
+    And the client got 60 cars
+
   Scenario: The number of pages is capped
     Given the stock is copied to 60 cars
     And the page limit is 2
