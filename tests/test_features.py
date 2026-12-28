@@ -2,8 +2,10 @@
 
 import asyncio
 import datetime
+import json
 
 import pytest
+from mcp import Client
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from autosphere_mcp import server
@@ -161,6 +163,22 @@ def w_ranges(ctx, lo, hi, y, km):
 @when("I search with year from this year")
 def w_this_year(ctx):
     search(ctx, year_min=datetime.date.today().year, limit=500)
+
+
+@when("I search through an MCP client that asks for progress")
+def w_client_progress(ctx):
+    seen = []
+
+    async def on_progress(progress, total, message):
+        seen.append((progress, total, message))
+
+    async def go():
+        async with Client(server.server) as client:
+            res = await client.call_tool("search_cars", {"limit": 500}, progress_callback=on_progress)
+            return json.loads(res.content[0].text)
+
+    ctx["res"] = run(go())
+    ctx["progress"] = seen
 
 
 @when("I search without filters")
@@ -329,6 +347,17 @@ def t_absent(ctx, cid):
 @then(parsers.parse("{n:d} cars are found on {p:d} pages"))
 def t_count_pages(ctx, n, p):
     assert ctx["res"]["count"] == n and ctx["res"]["pages_fetched"] == p
+
+
+@then("progress 1, 2 and 3 of 3 pages was reported")
+def t_progress(ctx):
+    assert [(p, t) for p, t, _ in ctx["progress"]] == [(1, 3), (2, 3), (3, 3)]
+    assert all("page" in m for _, _, m in ctx["progress"])
+
+
+@then(parsers.parse("the client got {n:d} cars"))
+def t_client_cars(ctx, n):
+    assert ctx["res"]["count"] == n
 
 
 @then(parsers.parse("the result says it was truncated after {p:d} pages"))
