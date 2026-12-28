@@ -130,6 +130,41 @@ def kwh_in(text: Any) -> int | float | None:
     return v if v is not None and 10 <= v <= 250 else None
 
 
+# Renault sells its EVs by range name; the capacities are those of Renault's
+# Belgian price lists (R5: https://cdn.group.renault.com/ren/nl/brochures-en-prijslijsten/prijslijsten/renault5-prijslijst.pdf.asset.pdf/38160bb885.pdf,
+# R4: https://cdn.group.renault.com/ren/nl/brochures-en-prijslijsten/prijslijsten/renault4-prijslijst.pdf.asset.pdf/7751fd6ff2.pdf).
+_RANGE_NAMES: list[tuple[set[str], str, float]] = [
+    ({"r4", "4", "r5", "5"}, "comfort range", 52),
+    ({"r4", "4", "r5", "5"}, "urban range", 40),
+    ({"scenic"}, "long range", 87),
+    ({"scenic"}, "comfort range", 60),
+]
+_MEGANE_EV = re.compile(r"\bev\s?(40|60)\b")
+
+
+def kwh_from_range_name(brand: Any, model: Any, text: Any) -> int | float | None:
+    """Capacity implied by a Renault range name ("Comfort Range", "EV60"); None if unknown."""
+    if norm(brand) != "renault":
+        return None
+    m = norm(model).replace(" e tech", "").strip()
+    t = norm(text)
+    if m.startswith("megane"):
+        hit = _MEGANE_EV.search(t)
+        return int(hit.group(1)) if hit else None
+    for models, name, kwh in _RANGE_NAMES:
+        if m in models and name in t:
+            return kwh
+    return None
+
+
+def capacity(brand: Any, model: Any, text: Any) -> tuple[int | float | None, str | None]:
+    if (v := kwh_in(text)) is not None:
+        return v, "dealer title"
+    if (v := kwh_from_range_name(brand, model, text)) is not None:
+        return v, "Renault range name"
+    return None, None
+
+
 def dealer(hit: dict[str, Any]) -> dict[str, Any]:
     d = _d(hit.get("dealer"))
     a = _d(d.get("address"))
@@ -149,6 +184,7 @@ def summarize(hit: dict[str, Any]) -> dict[str, Any]:
     reg = _d(hit.get("firstRegistration"))
     w = _d(hit.get("warranty"))
     brand, model = hit.get("brand"), hit.get("model")
+    kwh, kwh_source = capacity(brand, model, hit.get("version"))
     return {
         "id": cid,
         "brand": brand,
@@ -163,7 +199,8 @@ def summarize(hit: dict[str, Any]) -> dict[str, Any]:
         "year": _int(reg.get("year")),
         "first_registration": reg.get("date"),
         "km": _int(hit.get("mileage")),
-        "battery_kwh": kwh_in(hit.get("version")),
+        "battery_kwh": kwh,
+        "battery_kwh_source": kwh_source,
         "warranty_months": _int(w.get("monthDuration")) or None,
         "warranty_label": w.get("label"),
         "dealer": dealer(hit),
@@ -294,16 +331,16 @@ def _tail(url: Any) -> str | None:
     return s.rsplit("/", 1)[-1] or None if s else None
 
 
-def battery(title: str | None, props: dict[str, Any]) -> dict[str, Any] | None:
+def battery(title: str | None, props: dict[str, Any], brand: Any = None, model: Any = None) -> dict[str, Any] | None:
     theo = _num(props.get("Theoretical battery range"))
     health = _num(props.get("Battery health range"))
-    kwh = kwh_in(title)
+    kwh, source = capacity(brand, model, title)
     if theo is None and health is None and kwh is None:
         return None
     soh = round(100 * health / theo) if theo and health is not None else None
     return {
         "capacity_kwh": kwh,
-        "capacity_source": "dealer title" if kwh is not None else None,
+        "capacity_source": source,
         "range_new_km": theo,
         "range_now_km": health,
         "state_of_health_pct": soh,
@@ -370,7 +407,7 @@ def detail(car: dict[str, Any], prices: dict[str, int | None] | None = None) -> 
             if w
             else None
         ),
-        "battery": battery(title, props),
+        "battery": battery(title, props, _d(car.get("brand")).get("name"), car.get("model")),
         "charging_cable": props.get("Charging cable"),
         "car_pass_url": _d(car.get("subjectOf")).get("url"),
         "dealer": {
