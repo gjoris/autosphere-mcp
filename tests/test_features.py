@@ -1,6 +1,7 @@
 """Step definitions for the behaviour scenarios in tests/features."""
 
 import asyncio
+import datetime
 
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -64,6 +65,11 @@ def page_limit(monkeypatch, n):
 @given("the stock has a car without price, year and mileage")
 def sparse_car(site):
     site.hits.append(clone(site.hits[0], 1, sellingPrice=None, firstRegistration={}, mileage=None))
+
+
+@given("the stock has a new car without first registration")
+def new_car(site):
+    site.hits.append(clone(site.hits[0], 1, category="NEW", firstRegistration={}))
 
 
 @given(parsers.re(r'the stock has a car at a dealer in postcode "(?P<pc>\d*)"'))
@@ -140,6 +146,11 @@ def w_condition(ctx, cond):
 @when(parsers.parse("I search with price {lo:d} to {hi:d}, year from {y:d} and at most {km:d} km"))
 def w_ranges(ctx, lo, hi, y, km):
     search(ctx, price_min=lo, price_max=hi, year_min=y, km_max=km, limit=500)
+
+
+@when("I search with year from this year")
+def w_this_year(ctx):
+    search(ctx, year_min=datetime.date.today().year, limit=500)
 
 
 @when("I search without filters")
@@ -271,6 +282,17 @@ def t_ranges(ctx, lo, hi, y, km):
 @then("a search with year up to 2000 finds nothing")
 def t_year_max(ctx):
     assert run(server.search_cars(year_max=2000))["count"] == 0
+
+
+@then(parsers.parse('car "{cid}" is in the results'))
+def t_present(ctx, cid):
+    assert by_id(ctx, cid) is not None
+
+
+@then(parsers.parse('a search with year up to last year leaves car "{cid}" out'))
+def t_last_year(ctx, cid):
+    res = run(server.search_cars(year_max=datetime.date.today().year - 1, limit=500))
+    assert res["cars"] and all(c["id"] != cid for c in res["cars"])
 
 
 @then(parsers.parse('car "{cid}" is not in the results'))
