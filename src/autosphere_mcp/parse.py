@@ -16,6 +16,7 @@ from typing import Any
 
 BASE_URL = "https://www.autosphere.be"
 LIST_ROOT = "/nl/voertuigen/belgie"
+COUNTRIES = {"be": LIST_ROOT, "lu": "/nl/voertuigen/luxemburg"}
 DEALERS_PATH = "/nl/concessies"
 INDEX = "efb-fastback-vehicles"
 
@@ -87,8 +88,8 @@ def detail_path(cid: str) -> str:
     return f"{LIST_ROOT}/auto/auto/auto-fb{cid}"
 
 
-def list_path(brand_slug: str | None = None, page: int = 1) -> str:
-    p = LIST_ROOT + (f"/{brand_slug}" if brand_slug else "")
+def list_path(brand_slug: str | None = None, page: int = 1, country: str = "be") -> str:
+    p = COUNTRIES[country] + (f"/{brand_slug}" if brand_slug else "")
     return p + (f"/page/{page}" if page > 1 else "")
 
 
