@@ -45,7 +45,10 @@ Renault's price lists is used and `capacity_source` says `Renault range name`.
   schema.org JSON-LD. Everything is parsed as JSON and never executed.
 - `robots.txt` disallows `/api/` and every URL with a query string, so the server only
   uses path filters: brand is filtered by the site, everything else locally. A search
-  without `brand` reads every list page (~50 pages, about a minute the first time).
+  without `brand` reads every list page (~50 pages, about 70 s on a cold cache, instant
+  from the cache afterwards). `search_cars` sends MCP progress notifications per page,
+  so clients that ask for progress can show it instead of timing out. Pass `brand`
+  whenever you can.
 - At most one request per 1.1 s, cached for 30 minutes in memory and on disk
   (`~/.cache/autosphere-mcp`); a stale copy (up to a day) is used when the site fails.
 - Distances are straight-line km from the showroom coordinates of the dealer page, or
