@@ -342,6 +342,12 @@ def t_car(ctx, cid, price, dealer):
     assert c["id"] == cid and c["price_eur"] == price and c["dealer"]["name"] == dealer
 
 
+@then(parsers.parse("the price is {p:d} euro plus a delivery fee of {fee:d} euro, {total:d} euro in total"))
+def t_price_split(ctx, p, fee, total):
+    c = ctx["car"]
+    assert (c["price_eur"], c["delivery_fee_eur"], c["total_price_eur"]) == (p, fee, total)
+
+
 @then(parsers.parse('the "{flag}" flag is true from "{source}"'))
 def t_flag_true(ctx, flag, source):
     assert ctx["car"][flag]["value"] is True and ctx["car"][flag]["source"] == source
