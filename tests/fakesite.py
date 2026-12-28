@@ -19,9 +19,9 @@ FIX = Path(__file__).parent / "fixtures"
 PAGE_SIZE = 24
 
 
-def saved_hits() -> list[dict[str, Any]]:
+def saved_hits(names: tuple[str, ...] = ("list_be", "list_vw_p2")) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
-    for name in ("list_be", "list_vw_p2"):
+    for name in names:
         out += parse.parse_list((FIX / f"{name}.html").read_text("utf-8"))["cars"]
     return out
 
@@ -46,6 +46,7 @@ def wrap(results: dict[str, Any]) -> str:
 class FakeSite:
     def __init__(self, hits: list[dict[str, Any]]) -> None:
         self.hits = hits
+        self.lu_hits = saved_hits(("list_lu",))
         self.requests: list[str] = []
         self.fail_with: str | None = None
         self.fail_on: str | None = None
@@ -64,9 +65,11 @@ class FakeSite:
             extra = json.dumps({"@graph": self.extra_dealers})
             return (FIX / "dealers.html").read_text("utf-8") + f'<script type="application/ld+json">{extra}</script>'
 
-        if not path.startswith(parse.LIST_ROOT):
+        root = next((r for r in parse.COUNTRIES.values() if path.startswith(r)), None)
+        if root is None:
             raise FetchError(f"not found: {path}")
-        rest = path[len(parse.LIST_ROOT):].strip("/").split("/")
+        stock = self.lu_hits if root == parse.COUNTRIES["lu"] else self.hits
+        rest = path[len(root):].strip("/").split("/")
         cid = parse.car_id(path)
         if cid:
             if cid in self.details:
@@ -77,9 +80,9 @@ class FakeSite:
             page = int(rest[-1])
             rest = rest[:-2]
         brand = rest[0] if rest and rest[0] else None
-        hits = [h for h in self.hits if self.ignore_brand or brand is None or parse.slug(h.get("brand")) == brand]
+        hits = [h for h in stock if self.ignore_brand or brand is None or parse.slug(h.get("brand")) == brand]
         brands: dict[str, int] = {}
-        for h in self.hits:
+        for h in stock:
             brands[h["brand"]] = brands.get(h["brand"], 0) + 1
         chunk = hits[(page - 1) * PAGE_SIZE : page * PAGE_SIZE]
         return wrap(
