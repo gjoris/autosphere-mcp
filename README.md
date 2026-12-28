@@ -1,0 +1,81 @@
+# autosphere-mcp
+
+Read-only [MCP](https://modelcontextprotocol.io) server for the car stock of
+**Groupe Autosphere Belgium** ([autosphere.be](https://www.autosphere.be)), the
+Emil Frey dealer group with showrooms mostly in Brussels and Wallonia. The site
+lists about 1,200 new, demo and used cars of all its brands.
+
+## Tools
+
+| Tool | What it does |
+| --- | --- |
+| `search_cars` | Filter by brand, model, fuel, condition (`nieuw`/`demo`/`tweedehands`), price, year and km; with a Belgian `postcode` (+ `radius_km`) every car gets a straight-line `distance_km` and results are sorted by it. |
+| `get_car` | One car by id (`153758`, `fb153758`) or URL: equipment list, `heat_pump` / `tow_hitch` / `camera_360` flags, battery range and state of health, warranty, availability, Car-Pass link and dealer contact. |
+| `list_dealers` | Showrooms (one entry per address with the brand concessions there), optionally sorted by distance to a postcode. |
+
+### Equipment flags
+
+Each flag is `{value, source, evidence}`:
+
+- `true` — listed in the equipment list or in the dealer's title (`source` says which).
+- `false` — only for tow hitch and 360° camera: the equipment list is filled in and
+  does not have them, while the site's equipment vocabulary has a code for both.
+- `null` — not mentioned. The site has **no equipment code for a heat pump**, so a heat
+  pump only shows up when the dealer writes it in the title ("Pompe à chaleur",
+  "Warmtepomp"). `null` is not proof that the car lacks one.
+
+### Battery
+
+`range_new_km` and `range_now_km` come from the site ("Theoretical battery range" and
+"Battery health range"); `state_of_health_pct` is their ratio when both are published.
+`capacity_kwh` is read from the dealer's title.
+
+## How it reads the site
+
+- List pages (`/nl/voertuigen/belgie[/<brand>][/page/N]`, 24 cars per page) embed the
+  first page of Meilisearch results as JSON; detail pages and `/nl/concessies` embed
+  schema.org JSON-LD. Everything is parsed as JSON and never executed.
+- `robots.txt` disallows `/api/` and every URL with a query string, so the server only
+  uses path filters: brand is filtered by the site, everything else locally. A search
+  without `brand` reads every list page (~50 pages, about a minute the first time).
+- At most one request per 1.1 s, cached for 30 minutes in memory and on disk
+  (`~/.cache/autosphere-mcp`); a stale copy (up to a day) is used when the site fails.
+- Distances are straight-line km from the showroom coordinates of the dealer page, or
+  from the dealer's postcode centroid ([GeoNames](https://www.geonames.org), CC BY 4.0),
+  to the centroid of your postcode.
+
+### autosphere.be vs autosphere-motors.be
+
+autosphere.be is the group's own stock platform with all brands. autosphere-motors.be is
+the site of its Volkswagen-group concessions; its used-car pages link to the importer's
+My Way and Audi Approved Plus platforms, which this server does not read.
+
+## Install
+
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.12+.
+
+```bash
+git clone https://github.com/gjoris/autosphere-mcp
+claude mcp add --scope user autosphere -- uv run --quiet --directory "$PWD/autosphere-mcp" autosphere-mcp
+```
+
+Environment variables: `AUTOSPHERE_MIN_INTERVAL_S` (≥ 1, default 1.1),
+`AUTOSPHERE_CACHE_TTL_S` (1800), `AUTOSPHERE_STALE_MAX_S` (86400),
+`AUTOSPHERE_CACHE_DIR` (empty or `off` disables the disk cache), `AUTOSPHERE_MAX_PAGES` (80).
+
+## Development
+
+```bash
+uv sync
+uv run pytest                          # unit + BDD tests, fails under 100% line/branch coverage
+uv run python scripts/smoke_stdio.py   # live test over stdio against the real site
+```
+
+## Disclaimer
+
+Not affiliated with Groupe Autosphere or Emil Frey. The data comes from a third-party
+website and can be wrong or outdated; check with the dealer.
+
+## License
+
+[MIT](LICENSE)
