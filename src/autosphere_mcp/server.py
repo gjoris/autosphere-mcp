@@ -29,6 +29,11 @@ CONDITIONS = {
     "tweedehands": "tweedehands", "used": "tweedehands", "occasion": "tweedehands",
 }
 
+COUNTRIES = {
+    "be": "be", "belgie": "be", "belgium": "be", "belgique": "be", "belgië": "be",
+    "lu": "lu", "luxemburg": "lu", "luxembourg": "lu",
+}
+
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True)
 
 fetcher = Fetcher()
@@ -66,28 +71,34 @@ def model_matches(query: str, car: dict[str, Any]) -> bool:
     )
 
 
-async def _list(brand_slug: str | None, page: int) -> dict[str, Any]:
-    return parse.parse_list(await fetcher.get_text(parse.list_path(brand_slug, page)))
+async def _list(brand_slug: str | None, page: int, country: str = "be") -> dict[str, Any]:
+    return parse.parse_list(await fetcher.get_text(parse.list_path(brand_slug, page, country)))
 
 
-async def _dealer_coords() -> dict[str, tuple[float, float]]:
-    """Postcode -> coordinates of an Autosphere showroom there (from the dealer page)."""
+Showrooms = dict[tuple[str, str], tuple[float, float]]
+
+
+async def _dealer_coords() -> Showrooms:
+    """(country, postcode) -> coordinates of an Autosphere showroom there (from the dealer page)."""
     try:
         dealers = parse.parse_dealers(await fetcher.get_text(parse.DEALERS_PATH))
     except FetchError:
         return {}
-    out: dict[str, tuple[float, float]] = {}
+    out: Showrooms = {}
     for d in dealers:
         if d["postcode"] and d["lat"] is not None and d["lon"] is not None:
-            out.setdefault(d["postcode"], (d["lat"], d["lon"]))
+            out.setdefault((str(d["country"] or "BE").upper(), d["postcode"]), (d["lat"], d["lon"]))
     return out
 
 
-def _coords(postcode: str | None, showrooms: dict[str, tuple[float, float]]) -> tuple[float, float] | None:
+def _coords(country: str | None, postcode: str | None, showrooms: Showrooms) -> tuple[float, float] | None:
     if not postcode:
         return None
-    if postcode in showrooms:
-        return showrooms[postcode]
+    cc = str(country or "BE").upper()
+    if (cc, postcode) in showrooms:
+        return showrooms[(cc, postcode)]
+    if cc != "BE":
+        return None  # only Belgian postcode centroids are known
     loc = geo.lookup(postcode)
     return (loc[1], loc[2]) if loc else None
 
@@ -116,9 +127,10 @@ async def search_cars(
     km_max: int | None = None,
     postcode: str | None = None,
     radius_km: float | None = None,
+    country: str = "be",
     limit: int = 50,
 ) -> dict[str, Any]:
-    """Search the Belgian stock of Groupe Autosphere (new, demo and used cars of all its brands).
+    """Search the Belgian (or Luxembourg) stock of Groupe Autosphere (new, demo and used cars of all its brands).
 
     Args:
         brand: e.g. "Volkswagen", "Renault", "Audi", "Skoda", "Cupra", "Kia"; the site filters on it,
@@ -133,8 +145,10 @@ async def search_cars(
         km_max: maximum odometer reading.
         postcode: Belgian 4-digit postcode; adds distance_km per car and sorts by it.
         radius_km: only cars whose dealer is within this straight-line distance (needs postcode).
+        country: "be" (default) or "lu" for the stock of the Luxembourg showrooms.
         limit: maximum number of cars returned (default 50, max 500).
     """
+    cc = _pick(COUNTRIES, country, "country") or "be"
     origin = _origin(postcode, radius_km)
     want_fuel = _pick(FUELS, fuel, "fuel")
     want_cond = _pick(CONDITIONS, condition, "condition")
@@ -143,7 +157,7 @@ async def search_cars(
     try:
         brand_slug = None
         if brand:
-            national = await _list(None, 1)
+            national = await _list(None, 1, cc)
             names = list(national["facets"].get("brand", {}))
             match = [n for n in names if parse.norm(n) == parse.norm(brand)]
             if not match:
@@ -152,14 +166,14 @@ async def search_cars(
                     "note": f"no brand {brand!r} in stock; brands now: {', '.join(sorted(names))}",
                 }
             brand_slug = parse.slug(match[0])
-        first = await _list(brand_slug, 1)
+        first = await _list(brand_slug, 1, cc)
         pages = [first]
         truncated = False
         for n in range(2, first["total_pages"] + 1):
             if len(pages) >= MAX_PAGES:
                 truncated = True
                 break
-            pages.append(await _list(brand_slug, n))
+            pages.append(await _list(brand_slug, n, cc))
         showrooms = await _dealer_coords() if origin else {}
     except (FetchError, parse.ParseError) as e:
         raise ValueError(str(e)) from None
@@ -194,7 +208,7 @@ async def search_cars(
             if year_max is not None and (y is None or y > year_max):
                 continue
             if origin:
-                xy = _coords(c["dealer"]["postcode"], showrooms)
+                xy = _coords(c["dealer"]["country"], c["dealer"]["postcode"], showrooms)
                 c["distance_km"] = round(geo.haversine_km(origin[1], origin[2], *xy), 1) if xy else None
                 if radius_km is not None and (c["distance_km"] is None or c["distance_km"] > radius_km):
                     continue
@@ -211,7 +225,7 @@ async def search_cars(
         "site_total": first["total"],
         "pages_fetched": len(pages),
         "cars": out[:limit],
-        "source": parse.BASE_URL + parse.list_path(brand_slug),
+        "source": parse.BASE_URL + parse.list_path(brand_slug, 1, cc),
         "price_note": "Autosphere price incl. VAT; versions are written by the dealer (often in French).",
     }
     if truncated:
@@ -276,7 +290,7 @@ async def list_dealers(postcode: str | None = None, radius_km: float | None = No
     if origin:
         kept = []
         for s in out:
-            xy = (s["lat"], s["lon"]) if s["lat"] is not None and s["lon"] is not None else _coords(s["postcode"], {})
+            xy = (s["lat"], s["lon"]) if s["lat"] is not None and s["lon"] is not None else _coords(s["country"], s["postcode"], {})
             s["distance_km"] = round(geo.haversine_km(origin[1], origin[2], *xy), 1) if xy else None
             if radius_km is None or (s["distance_km"] is not None and s["distance_km"] <= radius_km):
                 kept.append(s)
