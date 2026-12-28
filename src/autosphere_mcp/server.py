@@ -8,6 +8,7 @@ import os
 from typing import Any
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
 from mcp.types import ToolAnnotations
 
 from . import __version__, geo, parse
@@ -114,6 +115,12 @@ def _origin(postcode: str | None, radius_km: float | None) -> tuple[str, float, 
     return origin
 
 
+async def _progress(ctx: Context | None, done: int, total: int) -> None:
+    """Tell the client how far a long walk over the list pages is (a no-op if it did not ask)."""
+    if ctx is not None:
+        await ctx.report_progress(done, total, f"read list page {done} of {total} (>=1 s per page)")
+
+
 @server.tool(annotations=READ_ONLY)
 async def search_cars(
     brand: str | None = None,
@@ -129,6 +136,7 @@ async def search_cars(
     radius_km: float | None = None,
     country: str = "be",
     limit: int = 50,
+    ctx: Context | None = None,
 ) -> dict[str, Any]:
     """Search the Belgian (or Luxembourg) stock of Groupe Autosphere (new, demo and used cars of all its brands).
 
@@ -168,12 +176,15 @@ async def search_cars(
             brand_slug = parse.slug(match[0])
         first = await _list(brand_slug, 1, cc)
         pages = [first]
+        todo = max(1, min(first["total_pages"], MAX_PAGES))
+        await _progress(ctx, 1, todo)
         truncated = False
         for n in range(2, first["total_pages"] + 1):
             if len(pages) >= MAX_PAGES:
                 truncated = True
                 break
             pages.append(await _list(brand_slug, n, cc))
+            await _progress(ctx, n, todo)
         showrooms = await _dealer_coords() if origin else {}
     except (FetchError, parse.ParseError) as e:
         raise ValueError(str(e)) from None
