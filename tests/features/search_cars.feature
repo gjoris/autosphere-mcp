@@ -54,6 +54,12 @@ Feature: Search the Autosphere stock
     When I search with price 1 to 999999, year from 1 and at most 999999 km
     Then car "900001" is not in the results
 
+  Scenario: A new car without registration counts as this year
+    Given the stock has a new car without first registration
+    When I search with year from this year
+    Then car "900001" is in the results
+    And a search with year up to last year leaves car "900001" out
+
   Scenario: All pages are read and duplicates are dropped
     Given the stock is copied to 60 cars
     And car 30 repeats car 2
