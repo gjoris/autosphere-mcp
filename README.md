@@ -9,7 +9,7 @@ lists about 1,200 new, demo and used cars of all its brands.
 
 | Tool | What it does |
 | --- | --- |
-| `search_cars` | Filter by brand, model, fuel, condition (`nieuw`/`demo`/`tweedehands`), price, year and km; with a Belgian `postcode` (+ `radius_km`) every car gets a straight-line `distance_km` and results are sorted by it. |
+| `search_cars` | Filter by brand, model, fuel, condition (`nieuw`/`demo`/`tweedehands`), price, year and km; with a Belgian `postcode` (+ `radius_km`) every car gets a straight-line `distance_km` and results are sorted by it. `country: "lu"` searches the Luxembourg showrooms instead of the Belgian ones. |
 | `get_car` | One car by id (`153758`, `fb153758`) or URL: equipment list, `heat_pump` / `tow_hitch` / `camera_360` flags, battery range and state of health, warranty, availability, Car-Pass link and dealer contact. |
 | `list_dealers` | Showrooms (one entry per address with the brand concessions there), optionally sorted by distance to a postcode. |
 
@@ -50,7 +50,8 @@ Renault's price lists is used and `capacity_source` says `Renault range name`.
   (`~/.cache/autosphere-mcp`); a stale copy (up to a day) is used when the site fails.
 - Distances are straight-line km from the showroom coordinates of the dealer page, or
   from the dealer's postcode centroid ([GeoNames](https://www.geonames.org), CC BY 4.0),
-  to the centroid of your postcode.
+  to the centroid of your postcode. Luxembourg dealers only get a distance when the dealer
+  page has coordinates for them (no Luxembourg postcode table is bundled).
 
 ### autosphere.be vs autosphere-motors.be
 
