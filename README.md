@@ -34,7 +34,9 @@ Each flag is `{value, source, evidence}`:
 
 `range_new_km` and `range_now_km` come from the site ("Theoretical battery range" and
 "Battery health range"); `state_of_health_pct` is their ratio when both are published.
-`capacity_kwh` is read from the dealer's title.
+`capacity_kwh` is read from the dealer's title; when the title only has a Renault range
+name ("Comfort Range", "Urban Range", "Long Range", Megane "EV40/EV60") the capacity from
+Renault's price lists is used and `capacity_source` says `Renault range name`.
 
 ## How it reads the site
 
