@@ -6,6 +6,10 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-28
+
+First stable release.
+
 ### Added
 
 - `search_cars`: brand, model, fuel, condition, price, year, km and postcode + radius filters
@@ -27,4 +31,5 @@ All notable changes are listed here. The format follows
 
 - The site publishes no reservation status (#5).
 
-[Unreleased]: https://github.com/gjoris/autosphere-mcp/commits/main
+[Unreleased]: https://github.com/gjoris/autosphere-mcp/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/gjoris/autosphere-mcp/releases/tag/v1.0.0
