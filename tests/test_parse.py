@@ -229,3 +229,37 @@ def test_parse_dealers_sparse():
     ds = parse.parse_dealers(ld({"@type": "AutoDealer", "name": "X"}, {"@type": "Thing"}))
     assert ds == [{"name": "X", "phone": None, "street": None, "postcode": None, "city": None,
                    "country": None, "lat": None, "lon": None, "site": None}]
+
+
+@pytest.mark.parametrize(
+    "brand,model,text,kwh",
+    [
+        ("Renault", "R4", "TECHNO | E-R4 E-TECH COMFORT RANGE", 52),
+        ("Renault", "R5", "Evolution Urban Range", 40),
+        ("Renault", "5 E-Tech", "iconic five comfort range", 52),
+        ("Renault", "Scenic E-Tech", "Esprit Alpine Long Range", 87),
+        ("Renault", "Scenic", "Techno Comfort Range", 60),
+        ("Renault", "Megane E-Tech", "Techno EV60 optimum charge", 60),
+        ("Renault", "Megane", "Equilibre EV40 boost charge", 40),
+        ("Renault", "Megane E-Tech", "Techno", None),
+        ("Dacia", "R4", "Comfort Range", None),
+        ("Renault", "Clio", "Comfort Range", None),
+    ],
+)
+def test_kwh_from_range_name(brand, model, text, kwh):
+    assert parse.kwh_from_range_name(brand, model, text) == kwh
+
+
+def test_summarize_derives_capacity_from_range_name():
+    c = parse.summarize({"id": 1, "brand": "Renault", "model": "R4", "version": "TECHNO | E-R4 E-TECH COMFORT RANGE"})
+    assert c["battery_kwh"] == 52 and c["battery_kwh_source"] == "Renault range name"
+    c = parse.summarize({"id": 2, "brand": "Dacia", "model": "Spring", "version": "26.8 kWh"})
+    assert c["battery_kwh"] == 26.8 and c["battery_kwh_source"] == "dealer title"
+    assert parse.summarize({"id": 3})["battery_kwh_source"] is None
+
+
+def test_detail_derives_capacity_from_range_name():
+    car = {"@type": "Car", "brand": {"name": "Renault"}, "model": "R4", "name": "Renault R4 Techno Comfort Range",
+           "additionalProperty": [{"name": "Theoretical battery range", "value": 409}]}
+    b = parse.detail(car)["battery"]
+    assert b["capacity_kwh"] == 52 and b["capacity_source"] == "Renault range name"
