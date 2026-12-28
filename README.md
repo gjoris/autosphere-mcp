@@ -1,5 +1,12 @@
 # autosphere-mcp
 
+[![tests](https://github.com/gjoris/autosphere-mcp/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/gjoris/autosphere-mcp/actions/workflows/tests.yml?query=branch%3Amain)
+[![live canary](https://github.com/gjoris/autosphere-mcp/actions/workflows/canary.yml/badge.svg)](https://github.com/gjoris/autosphere-mcp/actions/workflows/canary.yml)
+[![coverage](https://img.shields.io/badge/coverage-100%25%20lines%20%2B%20branches-brightgreen)](https://github.com/gjoris/autosphere-mcp/blob/main/pyproject.toml)
+[![release](https://img.shields.io/github/v/release/gjoris/autosphere-mcp)](https://github.com/gjoris/autosphere-mcp/releases/latest)
+[![python](https://img.shields.io/badge/python-%E2%89%A53.12-blue)](https://github.com/gjoris/autosphere-mcp/blob/main/pyproject.toml)
+[![license: MIT](https://img.shields.io/github/license/gjoris/autosphere-mcp)](https://github.com/gjoris/autosphere-mcp/blob/main/LICENSE)
+
 Read-only [MCP](https://modelcontextprotocol.io) server for the car stock of
 **Groupe Autosphere Belgium** ([autosphere.be](https://www.autosphere.be)), the
 Emil Frey dealer group with showrooms mostly in Brussels and Wallonia. The site
@@ -101,6 +108,11 @@ issue when it does not.
 
 Not affiliated with Groupe Autosphere or Emil Frey. The data comes from a third-party
 website and can be wrong or outdated; check with the dealer.
+
+## Contributing and releases
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) (TDD/BDD, coverage gate, release steps) and
+[CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
