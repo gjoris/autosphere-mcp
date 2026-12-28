@@ -237,6 +237,8 @@ def test_parse_dealers_sparse():
     [
         ("Renault", "R4", "TECHNO | E-R4 E-TECH COMFORT RANGE", 52),
         ("Renault", "R5", "Evolution Urban Range", 40),
+        ("Renault", "R4", "Techno Confort Range 150cv", 52),
+        ("Renault", "Grand Scenic", "Esprit Alpine Long Range 220cv", 87),
         ("Renault", "5 E-Tech", "iconic five comfort range", 52),
         ("Renault", "Scenic E-Tech", "Esprit Alpine Long Range", 87),
         ("Renault", "Scenic", "Techno Comfort Range", 60),
