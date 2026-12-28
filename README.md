@@ -24,6 +24,12 @@ Each flag is `{value, source, evidence}`:
   pump only shows up when the dealer writes it in the title ("Pompe à chaleur",
   "Warmtepomp"). `null` is not proof that the car lacks one.
 
+### Price
+
+`search_cars` gives the vehicle price. Detail pages add a fixed "Leveringsklaar maken"
+(delivery preparation) fee, so `get_car` returns `price_eur` (vehicle, same as the search),
+`delivery_fee_eur` and `total_price_eur` (what the site calls the total purchase price).
+
 ### Battery
 
 `range_new_km` and `range_now_km` come from the site ("Theoretical battery range" and
