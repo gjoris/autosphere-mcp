@@ -227,6 +227,7 @@ async def get_car(car: str) -> dict[str, Any]:
     """Details of one car: equipment list, flags for heat pump, tow hitch and 360° camera
     (each {value, source, evidence}; value null means "not mentioned", not "absent"),
     battery range and state of health, warranty, availability, Car-Pass link and dealer contact.
+    price_eur is the vehicle price (as in search_cars); total_price_eur adds the delivery fee.
 
     Args:
         car: id from search_cars ("153758" or "fb153758") or the autosphere.be details URL.
@@ -243,7 +244,7 @@ async def get_car(car: str) -> dict[str, Any]:
     node = parse.parse_detail(page)
     if node is None:
         raise ValueError(f"car {cid} not found: probably sold or withdrawn")
-    d = parse.detail(node)
+    d = parse.detail(node, parse.pricing(page))
     if d["id"] != cid:
         raise ValueError(f"car {cid} not found: the site answered with another car")
     return d

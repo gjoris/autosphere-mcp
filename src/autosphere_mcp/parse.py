@@ -202,6 +202,32 @@ def parse_detail(page: str) -> dict[str, Any] | None:
     return None
 
 
+# ---------------------------------------------------------------- pricing
+
+_PRICE_PARTS = {
+    "vehicle": "vehicles-price-amount",
+    "delivery_fee": "vehicles-details-pricing-delivery",
+    "total": "vehicles-details-pricing-total",
+}
+
+
+def _euros(text: str) -> int | None:
+    digits = re.sub(r"[^\d]", "", text)
+    return int(digits) if digits else None
+
+
+def pricing(page: str) -> dict[str, int | None]:
+    """The price block of a detail page: vehicle price + "Leveringsklaar maken" = total.
+
+    The JSON-LD offer price is the total; search hits carry the vehicle price.
+    """
+    out: dict[str, int | None] = {}
+    for key, testid in _PRICE_PARTS.items():
+        m = re.search(rf'data-testid="{testid}"[^>]*>([^<]*)<', page)
+        out[key] = _euros(m.group(1)) if m else None
+    return out
+
+
 # --------------------------------------------------------- equipment flags
 
 _FLAGS = {
@@ -287,7 +313,7 @@ def battery(title: str | None, props: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
-def detail(car: dict[str, Any]) -> dict[str, Any]:
+def detail(car: dict[str, Any], prices: dict[str, int | None] | None = None) -> dict[str, Any]:
     url = str(car.get("url") or "")
     cid = car_id(url)
     offer = _d(car.get("offers"))
@@ -324,7 +350,10 @@ def detail(car: dict[str, Any]) -> dict[str, Any]:
         "previous_owners": _int(car.get("numberOfPreviousOwners")),
         "first_registration": car.get("dateVehicleFirstRegistered"),
         "km": _int(_d(car.get("mileageFromOdometer")).get("value")),
-        "price_eur": _int(offer.get("price")),
+        # Vehicle price as in search_cars; the offer price is the total incl. delivery fee.
+        "price_eur": (prices or {}).get("vehicle") or _int(offer.get("price")),
+        "delivery_fee_eur": (prices or {}).get("delivery_fee"),
+        "total_price_eur": (prices or {}).get("total") or _int(offer.get("price")),
         "vat_reclaimable": props.get("VAT recoverable") if isinstance(props.get("VAT recoverable"), bool) else None,
         "availability": _AVAILABILITY.get(avail or "", avail),
         # The site shows no reservation badge; "InStock" is not proof that nobody reserved it.
