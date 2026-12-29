@@ -6,6 +6,14 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-29
+
+### Changed
+
+- GitHub Actions are pinned to full commit SHAs, checkouts no longer keep credentials, and the
+  release workflow is split into a read-only build job and a publish job that alone may write
+  to the repository (#20).
+
 ## [1.0.0] - 2026-12-28
 
 First stable release.
@@ -31,5 +39,6 @@ First stable release.
 
 - The site publishes no reservation status (#5).
 
-[Unreleased]: https://github.com/gjoris/autosphere-mcp/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/gjoris/autosphere-mcp/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/gjoris/autosphere-mcp/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/gjoris/autosphere-mcp/releases/tag/v1.0.0
